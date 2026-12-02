@@ -6,6 +6,19 @@ Use the connected MCP overview and API documentation as the authority for signat
 
 Keep the selected MCP server consistent across documentation, reads, writes, and exports. Local and remote tool namespaces can represent different connections; do not switch between them as an automatic retry.
 
+Resolve the server first. Configuration or a documentation response establishes tool availability. A live design session requires a successful Penpot execution. For a lightweight probe, return only the active file and page names or IDs. Run the probe only when the selected server's tool prerequisites are met. Where `execute_code` requires a prior overview, use the user's choice or established task context to select the server first. If several servers remain plausible, ask the user which one to use.
+
+```javascript
+const file = penpot.currentFile;
+const page = penpot.currentPage;
+return {
+  file: file ? { id: file.id, name: file.name } : null,
+  page: page ? { id: page.id, name: page.name } : null,
+};
+```
+
+A successful result with a null file can be a connected Dashboard session. Use its file-management API only when available and relevant. After confirming the server and session, read the page list or other task-specific context in a separate call.
+
 When the connected tool schema exposes `sessionId`:
 
 - Use the session supplied by the user or already established for the task. With one connected session, the server can select it automatically. If several sessions are reported and no session has been chosen, show their IDs and file labels and ask the user to select one.
@@ -48,18 +61,21 @@ Sources checked 2026-12-02: [2.19.0 release notes](https://github.com/penpot/pen
 
 ## Apply real token bindings
 
-Read `TokenCatalog`, `TokenSet`, `TokenTheme`, `TokenProperty`, and the relevant token type when needed. Check active sets, precedence, and aliases before choosing a token. `penpotUtils.findTokensByName(name)` exposes same-name definitions across sets; `findTokenByName(name)` finds the applicable token. When `penpot.library.tokensSource` is present (2.19+) and points to a connected library instead of `penpot.library.local`, that external library's catalog is read-only; inspect tokens and toggle active sets/themes through `penpot.library.local.tokens`.
+`high_level_overview` already documents `TokenCatalog`, `TokenSet`, `TokenTheme`, `TokenProperty`, and the `penpotUtils` token helpers; only call `penpot_api_info` for token types or members not covered there. Check active sets, precedence, and aliases before choosing a token. `penpotUtils.findTokensByName(name)` exposes same-name definitions across sets; `findTokenByName(name)` finds the applicable token. When `penpot.library.tokensSource` is present (2.19+) and points to a connected library instead of `penpot.library.local`, that external library's catalog is read-only; inspect tokens and toggle active sets/themes through `penpot.library.local.tokens`.
 
-After resolving the intended shape and semantic token, the binding pattern is:
+After resolving the intended shape and semantic token, apply bindings in one call and verify them in the next call (`applyToken` updates asynchronously and `shape.tokens` / resolved fills may still appear empty in the same call even after `waitForLayoutUpdate()`):
 
 ```javascript
-// shape and token are already resolved for this batch.
+// Call 1: apply bindings (shape and token are already resolved for this batch).
 shape.applyToken(token, ["fill"]);
-await penpot.waitForLayoutUpdate();
-return { id: shape.id, bindings: shape.tokens, fills: shape.fills };
+return { id: shape.id, applied: { fill: token.name } };
+
+// Call 2: verify persisted bindings and resolved values.
+const s = penpotUtils.findShapeById(id);
+return { id: s.id, bindings: s.tokens, fills: s.fills };
 ```
 
-Use the explicit `TokenProperty` for the intended effect, such as `fill`, `strokeColor`, `rowGap`, `paddingLeft`, or `fontSize`; check compatibility with the token type. Avoid applying to every property implicitly.
+Use the explicit `TokenProperty` for the intended effect, such as `fill`, `strokeColor`, `rowGap`, `paddingLeft`, or `fontSize`; check compatibility with the token type. Avoid applying to every property implicitly. When binding or setting a single-side child margin (such as `marginBottom`), also set `shape.layoutChild.marginType = "multiple"` if Penpot leaves it on `"simple"`.
 
 Verify both the binding in `shape.tokens` and the resulting value after updates settle. Setting `shape.fills` or another bound property directly can remove its binding, so apply necessary structural/default styling before token bindings and check the result again after later edits.
 
@@ -92,7 +108,8 @@ Search by function as well as label: an existing field, card, navigation item, o
 - Use `auto`, `fill`, or `fix` sizing deliberately. Avoid invisible spacer rectangles when layout gaps/padding express the design.
 - `penpot.createText()` can return null; check it before styling. `resize()` changes the text box, not font size, and resets `growType` to `fixed`. Restore `auto-width` or `auto-height` when that is the intended behavior.
 - Use existing typography styles and confirm fonts/variants through `penpot.fonts`. Do not guess an installed weight or confuse library typography property names with text-shape properties.
-- Await `penpot.waitForLayoutUpdate()` before reading geometry affected by a change in the same call. Check rendered `textBounds`, clipping, and wrapping rather than only formal width/height.
+- Await `penpot.waitForLayoutUpdate()` before reading geometry affected by a change in the same call. Check rendered `textBounds`, clipping, and wrapping rather than only formal width/height; treat sub-pixel glyph metric overhang (`<= 1px`) in `textBounds` as normal rather than overflow.
+- Avoid browser-bound globals like `structuredClone` inside `execute_code` (they throw `Illegal invocation` in Penpot's plugin sandbox); use `JSON.parse(JSON.stringify(...))` or shallow object copies instead.
 - Replace fill/stroke arrays as documented rather than mutating individual read-only entries. Check current `Fill`, `Stroke`, `Shadow`, and `Blur` definitions when adding effects; avoid copying version-specific effect recipes blindly.
 
 ## Batches, retries, and verification
