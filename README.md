@@ -6,10 +6,16 @@ A collection of reusable [Agent Skills](https://agentskills.io/specification). E
 skills/
   drunk-talk/
     SKILL.md
+  foundation-task/
+    SKILL.md
+  optimize-tests/
+    SKILL.md
   penpot/
     SKILL.md
     references/
       building.md
+  quick-task/
+    SKILL.md
 ```
 
 ## Skills
@@ -17,7 +23,10 @@ skills/
 | Skill | Purpose |
 | --- | --- |
 | [Drunk Talk](skills/drunk-talk/SKILL.md) | Give subsequent responses a silly, drunken style when requested. |
+| [Foundation Task](skills/foundation-task/SKILL.md) | Implement an agreed design as a foundation and reference pattern for future work. |
+| [Optimize Tests](skills/optimize-tests/SKILL.md) | Exhaustively review and streamline a test suite while preserving meaningful regression coverage. |
 | [Penpot](skills/penpot/SKILL.md) | Work on a Penpot page by ID or name through an existing MCP connection, preferring design tokens and reusable assets/components. |
+| [Quick Task](skills/quick-task/SKILL.md) | Make a focused change with targeted tests and no browser or computer-use validation. |
 
 ## Use a skill with Codex
 
