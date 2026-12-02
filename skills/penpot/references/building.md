@@ -64,7 +64,7 @@ const s = penpotUtils.findShapeById(id);
 return { id: s.id, bindings: s.tokens, fills: s.fills };
 ```
 
-Use the explicit `TokenProperty` for the intended effect, such as `fill`, `strokeColor`, `rowGap`, `paddingLeft`, or `fontSize`; check compatibility with the token type. Avoid applying to every property implicitly. When binding or setting a single-side child margin (such as `marginBottom`), also set `shape.layoutChild.marginType = "multiple"` if Penpot leaves it on `"simple"`.
+Use the explicit `TokenProperty` for the intended effect, such as `fill`, `strokeColor`, `rowGap`, `paddingLeft`, or `fontSize`; check compatibility with the token type. Avoid applying to every property implicitly. When binding or setting a single-side child margin (such as `marginBottom`), also set `shape.layoutChild.marginType = "multiple"` if Penpot leaves it on `"simple"`. On boards and rectangles, binding `strokeWidth` also populates `strokeWidthTop`/`Right`/`Bottom`/`Left` in `shape.tokens`, and resolved stroke widths live on `shape.strokes[0]` rather than directly on the shape.
 
 Verify both the binding in `shape.tokens` and the resulting value after updates settle. Setting `shape.fills` or another bound property directly can remove its binding, so apply necessary structural/default styling before token bindings and check the result again after later edits.
 
@@ -103,9 +103,11 @@ Search by function as well as label: an existing field, card, navigation item, o
 
 ## Batches, retries, and verification
 
-Use one logical change per call, sized to the work and tool limits. A loop over an entire file is still one large call, even if its loop variable is named `batch`.
+Size each `execute_code` call to one meaningful logical unit (for example: setting up token sets and themes, building a board/section, or applying a binding pass)—avoid both monolithic whole-file loops and over-splitting a single card or token catalog into many separate model turns.
 
-At the start of each mutation, use the selected server/session and confirm the active file/page IDs match the recorded target. Return changed shape/asset IDs and re-read those objects in a subsequent call. After a partial failure, inspect what persisted and finish only the remaining work. Search before creating; do not clear and rebuild a page as a retry strategy.
+When your harness runs tools inside a programmatic runner (such as a JS `exec` environment), you can `await` multiple ordered `execute_code` steps sequentially inside one model turn (for example: create shell → populate content → apply token bindings) so the Penpot canvas updates live step-by-step with zero extra model round-trips. Stop the sequence and return immediately if any step throws or fails a guard check. On standard single-tool-call harnesses, keep each logical unit in one call and verify at milestone boundaries.
+
+At the start of each mutation, use the selected server/session and confirm the active file/page IDs match the recorded target. Return changed shape/asset IDs and verify persisted results at milestone boundaries (and always after a token-binding pass, timeout, or partial failure). After a partial failure, inspect what persisted and finish only the remaining work. Search before creating; do not clear and rebuild a page as a retry strategy.
 
 Check the changed subtree for:
 

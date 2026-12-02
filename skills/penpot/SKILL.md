@@ -39,7 +39,7 @@ Pages belong to files. Resolve within the selected file, not every file in the p
 
 Read the relevant sections of [Building with Penpot](references/building.md) when creating or modifying designs. Consult its prototyping section only when wiring interactions.
 
-Inspect the relevant boards and describe the intended change briefly, then carry out authorized work. Build in small logical batches, returning changed IDs. Re-read after each batch, especially after a timeout or partial failure, before retrying; avoid duplicate shapes, assets, and interactions.
+Inspect the relevant boards and describe the intended change briefly, then carry out authorized work. Group work into meaningful logical milestones (e.g., a token system setup, a board or major section, a binding pass) rather than fragmenting one unit across many tiny turns. When your tool runner can execute sequential `execute_code` calls within a single turn, chain ordered sub-steps (such as shell → content → bindings) inside one turn so the canvas updates incrementally without extra model round-trips. Return changed IDs and verify at milestone boundaries or after any timeout/partial failure; avoid duplicate shapes, assets, and interactions.
 
 If the tab suspends, the connection drops, or the server reports a save failure or rollback warning, stop writes and follow the reference's recovery procedure. Small batches and verification do not require repeated user approval; involve the user when the tab needs waking/reconnecting, the file needs reopening, or the intended target is unclear.
 
