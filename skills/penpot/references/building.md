@@ -12,13 +12,19 @@ When the connected tool schema exposes `sessionId`:
 - Pass the chosen ID on every session-aware call, including exports. Do not add it to documentation tools or older schemas that do not accept it.
 - Retain server/session/file/page together. A browser session can survive navigation to another file; verify the active file and page rather than trusting the session ID alone. Do not silently fall back to another session after disconnection.
 
-When `penpotMgmt` is exposed, check that it is non-null and read `penpot_api_info` for `PenpotMgmt` and the specific operation before using it. It provides file-management capabilities beyond the open file. Use only those needed for the user's requested target; switching files is not permission to reorganize projects or create/delete files. After navigation, wait for the workspace to be ready and re-read file/page context before design writes. If the object is absent or null, work within the open file and request the intended file connection when necessary.
+When `penpotMgmt` is exposed, check that it is non-null and read `penpot_api_info` for `PenpotMgmt` and the specific operation before using it. It provides file-management capabilities beyond the open file and also works when the browser tab is connected on the Dashboard (`penpot.currentFile` and `penpot.root` are `null`). Use only the operations needed for the user's requested target; switching files is not permission to reorganize projects or create/delete files. After opening or switching files (`await file.open()` or `await penpotMgmt.openFile(fileId)`), re-read file, page, and shape context before design writes. If `penpotMgmt` is absent or null, work within the open file and ask the user to open/connect the intended file when necessary.
 
 For a timeout, suspended tab, or disconnected plugin:
 
 1. Stop writes. Do not assume a failed response means the preceding mutation was rolled back.
 2. If the server explicitly reports suspension/disconnection, ask the user to wake the intended Penpot tab and keep its MCP plugin open, reconnecting if needed. For an ambiguous timeout, make one lightweight read-only context check; if that also fails, report the blocker instead of repeatedly retrying.
 3. Once the connection is restored, verify the server/session/file/page, re-resolve object IDs, and inspect what persisted. Resume only the remaining work. Rebuild missing `storage` state from the design; do not blindly replay the previous batch.
+
+For save failures, read-only workspace errors, and rollback warnings (2.20+):
+
+- `execute_code` automatically waits for layout and pending saves before reporting success; do not call `await penpot.waitForSave()` at the end of a script (waiting twice risks hitting the tool timeout).
+- If a response starts with a rollback warning naming affected files, pages, or shapes, stop trusting prior state, re-read the named pages/shapes, and redo only the missing work. If the same edits are rejected again, stop and report to the user.
+- If saves fail and the workspace enters read-only mode, stop retrying in a loop. Once a save fails permanently (`"Changes could not be saved"`), tell the user to reopen the file. Save failures do not undo `penpotMgmt` calls (teams, projects, files) made in the same script—read that state back before retrying them.
 
 Keep routine work moving without approval pauses between verified batches. Do not change browser settings, transports, credentials, Docker images, or server configuration as an automatic recovery step.
 
@@ -27,7 +33,7 @@ Keep routine work moving without approval pauses between verified batches. Do no
 Check the exposed tools and live documentation rather than assuming capabilities from a Docker tag or an MCP server name. The app, MCP server, and loaded browser plugin may be on different builds; an updated image does not prove an already-open tab loaded new plugin code.
 
 - **2.19 release line:** official notes include inactive-tab reconnect fixes (#11510), page-navigation crash fixes (#11001), the `fontFamilies` token-binding fix (#11405), layout-wait integration, MCP SDK v2, and removal of legacy SSE endpoints. Do not introduce a `/sse` fallback. Keep using the configured connection and documented layout waits; these fixes do not eliminate the need to verify writes.
-- **Development / 2.20-era features:** `sessionId` routing and `penpotMgmt` are documented in development sources. Use them only when exposed by the connected server; do not require them for older servers or infer that 2.20 is installed.
+- **Development / 2.20-era features:** `sessionId` routing, `penpotMgmt`, and automatic save-wait / rollback notices are documented in 2.20+ sources. Use them only when exposed by the connected server; do not require them for older servers or infer that 2.20 is installed.
 - A Compose default such as `${PENPOT_VERSION:-2.18}` is not proof of the running version because environment overrides and deployed images can differ. Version inspection or upgrades are separate troubleshooting work when requested, not part of normal page editing.
 
 Sources checked 2026-12-02: [2.19.0 release notes](https://github.com/penpot/penpot/releases/tag/2.19.0), [official MCP documentation](https://github.com/penpot/penpot/blob/develop/mcp/README.md#working-with-multiple-files), and [development execution-tool schema](https://github.com/penpot/penpot/blob/develop/mcp/packages/server/src/tools/ExecuteCodeTool.ts). Development links can change; the connected server remains authoritative for supported operations.
@@ -42,7 +48,7 @@ Sources checked 2026-12-02: [2.19.0 release notes](https://github.com/penpot/pen
 
 ## Apply real token bindings
 
-Read `TokenCatalog`, `TokenSet`, `TokenTheme`, `TokenProperty`, and the relevant token type when needed. Check active sets, precedence, and aliases before choosing a token. `penpotUtils.findTokensByName(name)` exposes same-name definitions across sets; `findTokenByName(name)` finds the applicable token.
+Read `TokenCatalog`, `TokenSet`, `TokenTheme`, `TokenProperty`, and the relevant token type when needed. Check active sets, precedence, and aliases before choosing a token. `penpotUtils.findTokensByName(name)` exposes same-name definitions across sets; `findTokenByName(name)` finds the applicable token. When `penpot.library.tokensSource` is present (2.19+) and points to a connected library instead of `penpot.library.local`, that external library's catalog is read-only; inspect tokens and toggle active sets/themes through `penpot.library.local.tokens`.
 
 After resolving the intended shape and semantic token, the binding pattern is:
 
