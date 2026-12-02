@@ -6,18 +6,7 @@ Use the connected MCP overview and API documentation as the authority for signat
 
 Keep the selected MCP server consistent across documentation, reads, writes, and exports. Local and remote tool namespaces can represent different connections; do not switch between them as an automatic retry.
 
-Resolve the server first. Configuration or a documentation response establishes tool availability. A live design session requires a successful Penpot execution. For a lightweight probe, return only the active file and page names or IDs. Run the probe only when the selected server's tool prerequisites are met. Where `execute_code` requires a prior overview, use the user's choice or established task context to select the server first. If several servers remain plausible, ask the user which one to use.
-
-```javascript
-const file = penpot.currentFile;
-const page = penpot.currentPage;
-return {
-  file: file ? { id: file.id, name: file.name } : null,
-  page: page ? { id: page.id, name: page.name } : null,
-};
-```
-
-A successful result with a null file can be a connected Dashboard session. Use its file-management API only when available and relevant. After confirming the server and session, read the page list or other task-specific context in a separate call.
+Select one server before calling any tools. If only one Penpot server is exposed, use it automatically. If multiple Penpot servers are exposed and the user has not named one (or selected one earlier in the conversation), ask which server to use instead of probing or fetching `high_level_overview` from multiple servers. After reading `high_level_overview` once, combine live-session confirmation with the first read needed for the task rather than spending a separate startup probe turn. A successful read with `penpot.currentFile === null` indicates a connected Dashboard session; use `penpotMgmt` only when available and relevant. Reuse the selected server and session on follow-ups, and recheck only when the user switches targets, a session expires, or a tool reports that it can no longer reach the tab.
 
 When the connected tool schema exposes `sessionId`:
 
