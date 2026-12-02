@@ -64,7 +64,7 @@ const s = penpotUtils.findShapeById(id);
 return { id: s.id, bindings: s.tokens, fills: s.fills };
 ```
 
-Use the explicit `TokenProperty` for the intended effect, such as `fill`, `strokeColor`, `rowGap`, `paddingLeft`, or `fontSize`; check compatibility with the token type. Avoid applying to every property implicitly. When binding or setting a single-side child margin (such as `marginBottom`), also set `shape.layoutChild.marginType = "multiple"` if Penpot leaves it on `"simple"`. On boards and rectangles, binding `strokeWidth` also populates `strokeWidthTop`/`Right`/`Bottom`/`Left` in `shape.tokens`, and resolved stroke widths live on `shape.strokes[0]` rather than directly on the shape.
+Use the explicit `TokenProperty` for the intended effect, such as `fill`, `strokeColor`, `rowGap`, `paddingLeft`, or `fontSize`; check compatibility with the token type. Avoid applying to every property implicitly. For bulk bindings across many shapes, group shapes by `(token, properties)` and call `token.applyToShapes(shapes, properties)` instead of calling `shape.applyToken` one-by-one. When binding or setting a single-side child margin (such as `marginBottom`), also set `shape.layoutChild.marginType = "multiple"` if Penpot leaves it on `"simple"`. On boards and rectangles, binding `strokeWidth` also populates `strokeWidthTop`/`Right`/`Bottom`/`Left` in `shape.tokens`, and resolved stroke widths live on `shape.strokes[0]` rather than directly on the shape.
 
 Verify both the binding in `shape.tokens` and the resulting value after updates settle. Setting `shape.fills` or another bound property directly can remove its binding, so apply necessary structural/default styling before token bindings and check the result again after later edits.
 
@@ -93,7 +93,7 @@ Search by function as well as label: an existing field, card, navigation item, o
 - Reparent with `appendChild` or `insertChild`, not `remove()`. Reparenting preserves absolute position; set the intended relative position afterward when needed.
 - Inspect existing `board.flex` or `board.grid`. Layout-controlled children should be positioned through layout settings, gaps, padding, and child sizing instead of manual coordinates.
 - Use `penpotUtils.addFlexLayout(container, dir)` when converting a container with existing children; it preserves their visual order. For new containers, use the documented layout methods. Do not assume every column layout reverses child order.
-- Use documented Flex/Grid properties such as `rowGap`, `columnGap`, and side padding. Inspect `LayoutChildProperties` for child sizing and margins; their names differ from token property names.
+- Use documented Flex/Grid properties such as `rowGap`, `columnGap`, and side padding. For Grid layouts, add tracks with `grid.addColumn(type, value?)` / `grid.addRow(type, value?)` (`type`: `"flex" | "fixed" | "percent" | "auto"`) and place children with 1-based `grid.appendChild(shape, row, column)`. Inspect `LayoutChildProperties` for child sizing and margins; their names differ from token property names.
 - Use `auto`, `fill`, or `fix` sizing deliberately. Avoid invisible spacer rectangles when layout gaps/padding express the design.
 - `penpot.createText()` can return null; check it before styling. `resize()` changes the text box, not font size, and resets `growType` to `fixed`. Restore `auto-width` or `auto-height` when that is the intended behavior.
 - Use existing typography styles and confirm fonts/variants through `penpot.fonts`. Do not guess an installed weight or confuse library typography property names with text-shape properties.
@@ -116,7 +116,7 @@ Check the changed subtree for:
 - Text wrapping, clipping, overlap, and containment. Decide whether content or container sizing is wrong before adjusting either.
 - Consistency with nearby content, including readable text, contrast, and the requested interaction states.
 
-Export the affected board/shape with `export_shape` and inspect the image when possible. Structural checks and visual inspection answer different questions; neither alone proves the other passed.
+Export the affected board/shape with `export_shape` and inspect the returned image directly when possible—do not write verification exports to disk. Structural checks and visual inspection answer different questions; neither alone proves the other passed.
 
 ## Prototyping, when requested
 
