@@ -1,9 +1,11 @@
 ---
 name: penpot
-description: Create, edit, or inspect designs on a Penpot page identified by page ID or page name, using an already connected Penpot MCP session. Prefer existing design tokens, components, and assets.
+description: GifCo's Penpot workflow for creating, editing, or inspecting designs on a page identified by ID or name through an already connected MCP session. Prefer existing design tokens, components, and assets.
 ---
 
 # Penpot
+
+This is GifCo's maintained skill from `GifCo/gifco-skills`. Use its bundled references; the upstream community link is attribution, not a dependency or an instruction to install or load the upstream skill.
 
 Work in the open Penpot file through the active MCP connection. Assume Penpot is open and the harness already has the required credentials. If the connection is unavailable, report the specific blocker; do not start installation, credential setup, or configuration changes.
 
@@ -17,12 +19,12 @@ Examples:
 - `$penpot "Mobile Screens" refine the checkout form`
 - `$penpot 123e4567-e89b-42d3-a456-426614174000 add a settings panel`
 
-1. Read the connected tool's `high_level_overview` once per conversation, then use `penpot_api_info` for the API types/members needed. These are documentation tools; a successful response does not prove a design file is connected. Prefer current tool documentation over remembered or copied API examples.
-2. Inspect the connected file and list its pages with their IDs. Resolve the supplied ID exactly, or match the complete page name. If no exact name matches, accept a unique case-insensitive match. For duplicates, missing pages, an unclear file, or an ambiguous boundary between page name and task, show the relevant names/IDs and ask which to use. Do not choose the first fuzzy match or create a missing page automatically.
-3. Await `penpot.openPage(targetPage)` in a separate call from design writes. In the next call, verify the active file and page IDs and inspect the target page. Keep those IDs as the task scope; check them before every write batch.
+1. Select the intended MCP server using the user's choice or established connection context. If both local and remote tools are exposed, keep reads and writes on the same server; use read-only context to resolve ambiguity and ask if multiple targets remain plausible. Read that server's `high_level_overview` once for its current documentation, then use `penpot_api_info` for the API types/members needed. These are documentation tools; a successful response does not prove a design file is connected. Prefer current tool documentation over remembered or copied API examples.
+2. Use a read-only execution to inspect the connected file and list its pages with their IDs. When the tool schema exposes `sessionId`, retain the chosen browser session and supply it on calls that support it; a session ID is not a file or page ID. See [connection and session handling](references/building.md#connection-and-session-handling) if multiple sessions are reported. Resolve the supplied page ID exactly, or match the complete page name. If no exact name matches, accept a unique case-insensitive match. For duplicates, missing pages, an unclear file, or an ambiguous boundary between page name and task, show the relevant names/IDs and ask which to use. Do not choose the first fuzzy match or create a missing page automatically.
+3. Await `penpot.openPage(targetPage)` in a separate call from design writes. In the next call, verify the active file and page IDs and inspect the target page. Keep the server, session (when supported), file, and page as the task scope; verify the active context before every write batch. A stable session ID does not mean the user is still in the same file.
 4. If only a page was supplied, inspect it and summarize the available design system and readiness to work. Do not invent a design task. If a task was supplied or established in the conversation, proceed with it.
 
-Pages belong to files. Resolve within the connected file, not every file in the project. If the requested page is in another file that the tools cannot access, explain which file needs to be connected.
+Pages belong to files. Resolve within the selected file, not every file in the project. For an explicitly requested different file, use `penpotMgmt` only if available and documented by the connected server, as described in the reference. Otherwise explain which file needs to be connected.
 
 ## Design tokens and reuse come first
 
@@ -37,6 +39,8 @@ Pages belong to files. Resolve within the connected file, not every file in the 
 Read [Building with Penpot](references/building.md) when creating or modifying designs; consult its prototyping section only when wiring interactions.
 
 Inspect the relevant boards and describe the intended change briefly, then carry out authorized work. Build in small logical batches, returning changed IDs. Re-read after each batch, especially after a timeout or partial failure, before retrying; avoid duplicate shapes, assets, and interactions.
+
+If the tab suspends or the connection drops, stop writes and follow the reference's reconnect procedure. Small batches and verification do not require repeated user approval; involve the user when the tab needs waking/reconnecting or the intended target is unclear.
 
 Use the file's naming and layout conventions. Prefer Flex/Grid for structured layouts, maintain component links, and preserve content outside the requested scope.
 

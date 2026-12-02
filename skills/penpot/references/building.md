@@ -2,13 +2,43 @@
 
 Use the connected MCP overview and API documentation as the authority for signatures and supported properties. These patterns supplement them; they are not a frozen API catalog.
 
+## Connection and session handling
+
+Keep the selected MCP server consistent across documentation, reads, writes, and exports. Local and remote tool namespaces can represent different connections; do not switch between them as an automatic retry.
+
+When the connected tool schema exposes `sessionId`:
+
+- Use the session supplied by the user or already established for the task. With one connected session, the server can select it automatically. If several sessions are reported and no session has been chosen, show their IDs and file labels and ask the user to select one.
+- Pass the chosen ID on every session-aware call, including exports. Do not add it to documentation tools or older schemas that do not accept it.
+- Retain server/session/file/page together. A browser session can survive navigation to another file; verify the active file and page rather than trusting the session ID alone. Do not silently fall back to another session after disconnection.
+
+When `penpotMgmt` is exposed, check that it is non-null and read `penpot_api_info` for `PenpotMgmt` and the specific operation before using it. It provides file-management capabilities beyond the open file. Use only those needed for the user's requested target; switching files is not permission to reorganize projects or create/delete files. After navigation, wait for the workspace to be ready and re-read file/page context before design writes. If the object is absent or null, work within the open file and request the intended file connection when necessary.
+
+For a timeout, suspended tab, or disconnected plugin:
+
+1. Stop writes. Do not assume a failed response means the preceding mutation was rolled back.
+2. If the server explicitly reports suspension/disconnection, ask the user to wake the intended Penpot tab and keep its MCP plugin open, reconnecting if needed. For an ambiguous timeout, make one lightweight read-only context check; if that also fails, report the blocker instead of repeatedly retrying.
+3. Once the connection is restored, verify the server/session/file/page, re-resolve object IDs, and inspect what persisted. Resume only the remaining work. Rebuild missing `storage` state from the design; do not blindly replay the previous batch.
+
+Keep routine work moving without approval pauses between verified batches. Do not change browser settings, transports, credentials, Docker images, or server configuration as an automatic recovery step.
+
+## Version-dependent capabilities
+
+Check the exposed tools and live documentation rather than assuming capabilities from a Docker tag or an MCP server name. The app, MCP server, and loaded browser plugin may be on different builds; an updated image does not prove an already-open tab loaded new plugin code.
+
+- **2.19 release line:** official notes include inactive-tab reconnect fixes (#11510), page-navigation crash fixes (#11001), the `fontFamilies` token-binding fix (#11405), layout-wait integration, MCP SDK v2, and removal of legacy SSE endpoints. Do not introduce a `/sse` fallback. Keep using the configured connection and documented layout waits; these fixes do not eliminate the need to verify writes.
+- **Development / 2.20-era features:** `sessionId` routing and `penpotMgmt` are documented in development sources. Use them only when exposed by the connected server; do not require them for older servers or infer that 2.20 is installed.
+- A Compose default such as `${PENPOT_VERSION:-2.18}` is not proof of the running version because environment overrides and deployed images can differ. Version inspection or upgrades are separate troubleshooting work when requested, not part of normal page editing.
+
+Sources checked 2026-12-02: [2.19.0 release notes](https://github.com/penpot/penpot/releases/tag/2.19.0), [official MCP documentation](https://github.com/penpot/penpot/blob/develop/mcp/README.md#working-with-multiple-files), and [development execution-tool schema](https://github.com/penpot/penpot/blob/develop/mcp/packages/server/src/tools/ExecuteCodeTool.ts). Development links can change; the connected server remains authoritative for supported operations.
+
 ## Inspect only what the task needs
 
 - List pages using `penpotUtils.getPages()` and resolve the chosen page by ID with `penpotUtils.getPageById(id)`. Listing first detects duplicate page names that a first-match helper would hide.
 - Inspect a page with `penpotUtils.shapeStructure(page.root, 3)`, then drill into relevant boards. Scope `penpotUtils.findShapes(predicate, root)` to that page or board rather than searching globally by name.
 - Inspect `penpot.library.local` and `penpot.library.connected` for components, colors, and typographies. Include library ID, asset ID, path, and name in candidate summaries so similarly named assets remain distinguishable.
 - Inspect `penpot.library.local.tokens`, its sets/themes, and `penpotUtils.tokenOverview()`. Follow up on the tokens relevant to the work rather than dumping the entire file.
-- Use `storage` for the target file/page IDs, selected shape IDs, and progress across calls. Re-resolve IDs and confirm scope before writing. If storage is lost, rediscover context; do not treat missing progress as completed work.
+- Use `storage` for the target file/page IDs, selected shape IDs, and progress across calls within the chosen session. Re-resolve IDs and confirm scope before writing. If storage is lost, rediscover context; do not treat missing progress as completed work.
 
 ## Apply real token bindings
 
@@ -63,7 +93,7 @@ Search by function as well as label: an existing field, card, navigation item, o
 
 Use one logical change per call, sized to the work and tool limits. A loop over an entire file is still one large call, even if its loop variable is named `batch`.
 
-At the start of each mutation, confirm the active file/page IDs match the recorded target. Return changed shape/asset IDs and re-read those objects in a subsequent call. After a partial failure, inspect what persisted and finish only the remaining work. Search before creating; do not clear and rebuild a page as a retry strategy.
+At the start of each mutation, use the selected server/session and confirm the active file/page IDs match the recorded target. Return changed shape/asset IDs and re-read those objects in a subsequent call. After a partial failure, inspect what persisted and finish only the remaining work. Search before creating; do not clear and rebuild a page as a retry strategy.
 
 Check the changed subtree for:
 
