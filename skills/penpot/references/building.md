@@ -116,7 +116,7 @@ Check the changed subtree for:
 - Text wrapping, clipping, overlap, and containment. Decide whether content or container sizing is wrong before adjusting either.
 - Consistency with nearby content, including readable text, contrast, and the requested interaction states.
 
-Export the affected board/shape with `export_shape` and inspect the returned image directly when possible—do not write verification exports to disk. Structural checks and visual inspection answer different questions; neither alone proves the other passed.
+Export affected boards/shapes with `export_shape` using explicit shape IDs rather than `"page"` (`shapeId: "page"` exports `penpot.root`, which can time out in Penpot's exporter) and inspect the returned image directly when possible—do not write verification exports to disk. Structural checks and visual inspection answer different questions; neither alone proves the other passed.
 
 ## Prototyping, when requested
 
