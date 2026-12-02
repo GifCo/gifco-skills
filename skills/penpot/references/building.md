@@ -124,9 +124,9 @@ Inspect existing flows and interactions, including those on nested controls. Rea
 
 Resolve trigger shapes and destination boards by ID within the intended scope. Add navigation to the actual control unless the whole board is meant to be clickable. Reuse existing equivalent interactions instead of duplicating them on retries, and preserve unrelated interactions.
 
-Use the file's existing motion conventions. Do not impose fixed durations or rename boards to a new flow naming scheme. For overlays, verify opening, closing, and outside-click behavior required by the brief.
+Use the file's existing motion conventions. Do not impose fixed durations or rename boards to a new flow naming scheme. Include `easing` (e.g., `"ease"` or `"linear"`) on interaction animations—Penpot's validator rejects animations with `duration` alone. For overlays, verify opening, closing, and outside-click behavior required by the brief.
 
-Verify destination IDs for navigation/overlay actions. Actions such as close-overlay or previous-screen do not require an explicit destination. Inspect nested controls as well as boards; a board with no direct interaction is not necessarily a dead end. Report which paths were structurally checked and whether playback was actually tested.
+Verify destination IDs for navigation/overlay actions. Actions such as close-overlay or previous-screen do not require an explicit destination. Inspect nested controls as well as boards; a board with no direct interaction is not necessarily a dead end. Report the structurally checked flows and paths. Verify through Penpot MCP tools only—do not open or automate browser or desktop UI to test playback unless explicitly requested.
 
 ## Source and adaptation
 
